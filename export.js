@@ -29,6 +29,19 @@ function arrotondaQuarto(workedHours) {
   return hArr + ':' + String(minArr).padStart(2,'0');
 }
 
+function arrotondaQuartoDec(n) {
+  if (!n || n === 0) return null;
+  const h = Math.floor(n);
+  const minTot = Math.round((n - h) * 60);
+  let minArr, hArr;
+  if (minTot < 8)       { minArr = 0;  hArr = h; }
+  else if (minTot < 23) { minArr = 15; hArr = h; }
+  else if (minTot < 38) { minArr = 30; hArr = h; }
+  else if (minTot < 53) { minArr = 45; hArr = h; }
+  else                  { minArr = 0;  hArr = h + 1; }
+  return Math.round((hArr + minArr / 60) * 100) / 100;
+}
+
 // ---- CSV ----
 function exportCSV(entries, year, month, employeeName) {
   const header = [
@@ -92,31 +105,23 @@ async function exportXLSX(entries, year, month, employeeName) {
     });
   }
 
-  const FMT_ORE = '[h]:mm';
+  const wb = window.XLSX.utils.book_new();
+  const FMT = '0.00';
 
-  // Converte ore decimali in valore Excel (ore/24) sommabile
-  function excelOre(n) {
-    if (!n || n === 0) return null;
-    return n / 24;
+  function cD(n) {
+    if (!n || n === 0) return { v: null, t: 'z' };
+    return { v: Math.round(n * 100) / 100, t: 'n', z: FMT };
   }
 
-  function excelOreNeg(n) {
-    // Restituisce decimale negativo es. -7.5 sommabile in Excel
-    if (!n || n === 0) return null;
-    return -n;
+  function cDneg(n) {
+    if (!n || n === 0) return { v: null, t: 'z' };
+    return { v: Math.round(-n * 100) / 100, t: 'n', z: FMT };
   }
 
-  function excelArrotonda(n) {
-    if (!n || n === 0) return null;
-    const h = Math.floor(n);
-    const minTot = Math.round((n - h) * 60);
-    let minArr, hArr;
-    if (minTot < 8)       { minArr = 0;  hArr = h; }
-    else if (minTot < 23) { minArr = 15; hArr = h; }
-    else if (minTot < 38) { minArr = 30; hArr = h; }
-    else if (minTot < 53) { minArr = 45; hArr = h; }
-    else                  { minArr = 0;  hArr = h + 1; }
-    return (hArr + minArr / 60) / 24;
+  function cDarr(n) {
+    const v = arrotondaQuartoDec(n);
+    if (v === null) return { v: null, t: 'z' };
+    return { v: v, t: 'n', z: FMT };
   }
 
   const headers = [
@@ -125,99 +130,54 @@ async function exportXLSX(entries, year, month, employeeName) {
     'Straordinario Diurno','Straordinario Notturno','Accantonate','Note'
   ];
 
-  // Costruiamo il foglio manualmente come XML per supportare stili
-  const numCols = headers.length;
-  const colLetters = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N'];
-
   const wsData = [headers];
 
   entries.forEach(function(e) {
     wsData.push([
       getDayName(e.date),
       formatDateIT(e.date),
-      calcTicketCorretto(e),         // sempre 0 o 1
-      excelOre(e.contractHours),
-      excelOre(e.workedHours),
-      excelArrotonda(e.workedHours),
-      excelOreNeg(e.sickHours),
-      excelOreNeg(e.holidayHours),
-      excelOreNeg(e.recoveryAbsenceHours),
-      excelOre(e.supplementaryHours),
-      excelOre(e.overtimeDayHours),
-      excelOre(e.overtimeNightHours),
-      excelOre(e.accruedHours),
+      calcTicketCorretto(e),
+      cD(e.contractHours),
+      cD(e.workedHours),
+      cDarr(e.workedHours),
+      cDneg(e.sickHours),
+      cDneg(e.holidayHours),
+      cDneg(e.recoveryAbsenceHours),
+      cD(e.supplementaryHours),
+      cD(e.overtimeDayHours),
+      cD(e.overtimeNightHours),
+      cD(e.accruedHours),
       (e.notes || '').split('\n').join(' ')
     ]);
   });
 
   const lastData = entries.length + 1;
-  const totals = calcMonthlyTotals(entries);
   wsData.push([
     'TOTALE', '',
     entries.reduce(function(s,e){ return s + calcTicketCorretto(e); }, 0),
-    excelOre(totals.contractHours),
-    excelOre(totals.workedHours),
-    null,
-    excelOreNeg(totals.sickHours),
-    excelOreNeg(totals.holidayHours),
-    excelOreNeg(totals.recoveryHours),
-    excelOre(totals.supplementaryHours),
-    excelOre(totals.overtimeDayHours),
-    excelOre(totals.overtimeNightHours),
-    excelOre(totals.accruedHours),
+    { f: 'SUM(D2:D'+lastData+')', t: 'n', z: FMT },
+    { f: 'SUM(E2:E'+lastData+')', t: 'n', z: FMT },
+    { f: 'SUM(F2:F'+lastData+')', t: 'n', z: FMT },
+    { f: 'SUM(G2:G'+lastData+')', t: 'n', z: FMT },
+    { f: 'SUM(H2:H'+lastData+')', t: 'n', z: FMT },
+    { f: 'SUM(I2:I'+lastData+')', t: 'n', z: FMT },
+    { f: 'SUM(J2:J'+lastData+')', t: 'n', z: FMT },
+    { f: 'SUM(K2:K'+lastData+')', t: 'n', z: FMT },
+    { f: 'SUM(L2:L'+lastData+')', t: 'n', z: FMT },
+    { f: 'SUM(M2:M'+lastData+')', t: 'n', z: FMT },
     ''
   ]);
 
-  const wb = window.XLSX.utils.book_new();
   const ws = window.XLSX.utils.aoa_to_sheet(wsData);
-
-  // Applica formato ore a tutte le colonne ore (D-M tranne N testo)
-  const oreColumns = ['D','E','F','J','K','L','M']; // assenze G,H,I sono decimali
-  const totalRows = entries.length + 2;
-
-  for (let r = 2; r <= totalRows; r++) {
-    oreColumns.forEach(function(col) {
-      const ref = col + r;
-      if (ws[ref] && ws[ref].v !== null && ws[ref].v !== undefined) {
-        ws[ref].z = FMT_ORE;
-        ws[ref].t = 'n';
-      }
-    });
-    // Ticket: mostra sempre il valore (anche 0)
-    const ticketRef = 'C' + r;
-    if (ws[ticketRef]) ws[ticketRef].t = 'n';
-  }
-
-  // Larghezze colonne
   ws['!cols'] = [
     {wch:7},{wch:11},{wch:7},{wch:10},{wch:10},{wch:10},
     {wch:9},{wch:8},{wch:10},{wch:11},
     {wch:11},{wch:11},{wch:10},{wch:30}
   ];
-
-  // Altezza riga intestazione
   ws['!rows'] = [{ hpt: 45 }];
 
   window.XLSX.utils.book_append_sheet(wb, ws, MONTHS_IT[month-1] + ' ' + year);
-
-  // Scriviamo come xlsx e poi aggiungiamo stili via post-processing
-  const wbout = window.XLSX.write(wb, { bookType: 'xlsx', type: 'binary' });
-
-  // Converti in blob e scarica
-  function s2ab(s) {
-    const buf = new ArrayBuffer(s.length);
-    const view = new Uint8Array(buf);
-    for (let i = 0; i < s.length; i++) view[i] = s.charCodeAt(i) & 0xFF;
-    return buf;
-  }
-
-  const blob = new Blob([s2ab(wbout)], { type: 'application/octet-stream' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'presenze_' + employeeName.split(' ').join('_') + '_' + MONTHS_IT[month-1] + '_' + year + '.xlsx';
-  a.click();
-  URL.revokeObjectURL(url);
+  window.XLSX.writeFile(wb, 'presenze_' + employeeName.split(' ').join('_') + '_' + MONTHS_IT[month-1] + '_' + year + '.xlsx');
 }
 
 // ---- PDF ----
