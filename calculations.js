@@ -46,7 +46,8 @@ function calcDifference(workedHours, contractHours) {
 function processEntry(entry) {
   const workedHours = calcWorkedHours(entry.checkIn, entry.checkOut, entry.breakMinutes);
   const ticket = calcTicket(workedHours);
-  const difference = calcDifference(workedHours, entry.contractHours || 0);
+  const covered = (entry.holidayHours || 0) + (entry.sickHours || 0);
+  const difference = covered >= (entry.contractHours || 0) && covered > 0 ? 0 : calcDifference(workedHours + covered, entry.contractHours || 0);
   return { ...entry, workedHours, ticket, difference };
 }
 
@@ -80,14 +81,12 @@ function calcMonthlyTotals(entries) {
     if (e.travel) totals.travelDays++;
   }
 
-  // Saldo calcolato SOLO dai campi manuali (algebrico)
+  // Saldo: ferie e malattia coprono la giornata, non vanno in negativo
   totals.balanceHours = Math.round((
     totals.supplementaryHours +
     totals.overtimeDayHours +
     totals.overtimeNightHours +
     totals.accruedHours -
-    totals.sickHours -
-    totals.holidayHours -
     totals.recoveryHours
   ) * 100) / 100;
 
@@ -98,8 +97,7 @@ function calcMonthlyTotals(entries) {
 function calcDailyBalance(entry) {
   const plus = (entry.supplementaryHours || 0) + (entry.overtimeDayHours || 0) +
                (entry.overtimeNightHours || 0) + (entry.accruedHours || 0);
-  const minus = (entry.sickHours || 0) + (entry.holidayHours || 0) +
-                (entry.recoveryAbsenceHours || 0);
+  const minus = (entry.recoveryAbsenceHours || 0);
   return Math.round((plus - minus) * 100) / 100;
 }
 

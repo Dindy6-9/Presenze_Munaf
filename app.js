@@ -321,7 +321,7 @@ async function saveEntry_form() {
     id: editingEntryId || undefined,
     date, checkIn, checkOut, breakMinutes, contractHours,
     workedHours, ticket,
-    difference: calcDifference(workedHours, contractHours),
+    difference: (() => { const covered = (parseFloat(document.getElementById('entry-holiday').value) || 0) + (parseFloat(document.getElementById('entry-sick').value) || 0); return covered >= contractHours && covered > 0 ? 0 : calcDifference(workedHours + covered, contractHours); })(),
     sickHours: parseFloat(document.getElementById('entry-sick').value) || 0,
     holidayHours: parseFloat(document.getElementById('entry-holiday').value) || 0,
     recoveryAbsenceHours: parseFloat(document.getElementById('entry-recovery').value) || 0,

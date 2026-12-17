@@ -384,6 +384,7 @@
         <div class="settings-section-title">Backup dati</div>
       </div>
       <div class="backup-buttons">
+        <button class="btn-backup" onclick="cambiaCodicePresenze()">🔑 Cambia codice personale</button>
         <button class="btn-backup" onclick="exportBackup()">📤 Esporta backup</button>
         <button class="btn-backup" onclick="document.getElementById('import-file').click()">📥 Importa backup</button>
       </div>
@@ -392,7 +393,7 @@
           .then(()=>{ showToast('Backup ripristinato!','success'); this.value=''; })
           .catch(e=>showToast('Errore: '+e.message,'error'))">
       <div style="padding:16px; text-align:center; color:var(--subtext); font-size:12px;">
-        Presenze MUNAF v1.0 — Dati salvati localmente sul dispositivo
+        Presenze MUNAF — Dati online, separati per codice personale
       </div>
     </div>
   </div>
@@ -419,7 +420,7 @@
   <div id="toast"></div>
 </div>
 
-<script src="storage.js"></script>
+<script type="module" src="storage.js"></script>
 <script src="calculations.js"></script>
 <script src="export.js"></script>
 <script src="app.js"></script>
