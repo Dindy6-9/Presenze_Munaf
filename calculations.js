@@ -45,6 +45,9 @@ function calcDifference(workedHours, contractHours) {
 
 function processEntry(entry) {
   const workedHours = calcWorkedHours(entry.checkIn, entry.checkOut, entry.breakMinutes);
+  if (entry.festivoFlag) {
+    return { ...entry, workedHours, ticket: 0, contractHours: 0, difference: 0 };
+  }
   const ticket = calcTicket(workedHours);
   const covered = (entry.holidayHours || 0) + (entry.sickHours || 0);
   const difference = covered >= (entry.contractHours || 0) && covered > 0 ? 0 : calcDifference(workedHours + covered, entry.contractHours || 0);
@@ -137,6 +140,7 @@ function currentMonth() { return new Date().getMonth() + 1; }
 
 function getEntryType(entry) {
   if (!entry) return null;
+  if (entry.festivoFlag) return 'festivo';
   if (entry.sickHours > 0) return 'malattia';
   if (entry.holidayHours > 0) return 'ferie';
   if (entry.recoveryAbsenceHours > 0) return 'recupero';

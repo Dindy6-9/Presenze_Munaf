@@ -290,11 +290,13 @@ function updateCalcPreview() {
   }
 
   const breakMin = parseInt(document.getElementById('entry-break').value) || 0;
-  const contract = parseFloat(document.getElementById('entry-contract').value) || 0;
+  let contract = isFestivo ? 0 : (parseFloat(document.getElementById('entry-contract').value) || 0);
+  if (!isFestivo && contract === 0 && dateVal) contract = getContractHoursForDate(dateVal);
+  document.getElementById('entry-contract').value = contract;
 
   const worked = calcWorkedHours(checkIn, checkOut, breakMin);
   const ticket = (isFestivo || isSmart || (document.getElementById('entry-travel') && document.getElementById('entry-travel').checked)) ? 0 : calcTicket(worked);
-  const diff = calcDifference(worked, contract);
+  const diff = isFestivo ? 0 : calcDifference(worked, contract);
 
   document.getElementById('calc-worked').textContent = formatHours(worked);
   document.getElementById('calc-ticket').textContent = ticket;
@@ -313,15 +315,15 @@ async function saveEntry_form() {
   const isWeekendDay = dow === 0 || dow === 6;
   const isFestivoDay = document.getElementById('entry-holiday-flag') && document.getElementById('entry-holiday-flag').checked;
   const breakMinutes = (isWeekendDay || isFestivoDay) ? 0 : (parseInt(document.getElementById('entry-break').value) || 0);
-  const contractHours = parseFloat(document.getElementById('entry-contract').value) || getContractHoursForDate(date);
+  const contractHours = isFestivoDay ? 0 : (parseFloat(document.getElementById('entry-contract').value) || getContractHoursForDate(date));
   const workedHours = calcWorkedHours(checkIn, checkOut, breakMinutes);
-  const ticket = calcTicket(workedHours);
+  const ticket = isFestivoDay ? 0 : calcTicket(workedHours);
 
   const entry = {
     id: editingEntryId || undefined,
     date, checkIn, checkOut, breakMinutes, contractHours,
     workedHours, ticket,
-    difference: (() => { const covered = (parseFloat(document.getElementById('entry-holiday').value) || 0) + (parseFloat(document.getElementById('entry-sick').value) || 0); return covered >= contractHours && covered > 0 ? 0 : calcDifference(workedHours + covered, contractHours); })(),
+    difference: isFestivoDay ? 0 : (() => { const covered = (parseFloat(document.getElementById('entry-holiday').value) || 0) + (parseFloat(document.getElementById('entry-sick').value) || 0); return covered >= contractHours && covered > 0 ? 0 : calcDifference(workedHours + covered, contractHours); })(),
     sickHours: parseFloat(document.getElementById('entry-sick').value) || 0,
     holidayHours: parseFloat(document.getElementById('entry-holiday').value) || 0,
     recoveryAbsenceHours: parseFloat(document.getElementById('entry-recovery').value) || 0,
@@ -437,7 +439,7 @@ async function renderHistory() {
 
   const html = filtered.map(e => {
     const type = getEntryType(e);
-    const typeLabel = { lavoro:'Lavoro', ferie:'Ferie', malattia:'Malattia', recupero:'Recupero', trasferta:'Trasferta' }[type] || '—';
+    const typeLabel = { lavoro:'Lavoro', ferie:'Ferie', malattia:'Malattia', recupero:'Recupero', trasferta:'Trasferta', festivo:'Festivo' }[type] || '—';
     return `<div class="history-item">
       <div class="history-left">
         <span class="history-day">${getDayName(e.date)}</span>
