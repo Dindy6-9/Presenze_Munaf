@@ -393,7 +393,7 @@
           .then(()=>{ showToast('Backup ripristinato!','success'); this.value=''; })
           .catch(e=>showToast('Errore: '+e.message,'error'))">
       <div style="padding:16px; text-align:center; color:var(--subtext); font-size:12px;">
-        Presenze MUNAF v3 — Dati online, separati per codice personale
+        Presenze MUNAF v3bis — Dati online, separati per codice personale
       </div>
     </div>
   </div>
@@ -420,9 +420,9 @@
   <div id="toast"></div>
 </div>
 
-<script type="module" src="storage.js"></script>
-<script src="calculations.js"></script>
-<script src="export.js"></script>
-<script src="app.js"></script>
+<script type="module" src="storage.js?v=3bis"></script>
+<script src="calculations.js?v=3bis"></script>
+<script src="export.js?v=3bis"></script>
+<script src="app.js?v=3bis"></script>
 </body>
 </html>
